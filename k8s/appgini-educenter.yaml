@@ -1,0 +1,167 @@
+# Kubernetes manifests for AppGini Online Training Center (OTCM)
+# This manifest deploys a MySQL database and the PHP/Apache application.
+#
+# Usage (local clusters like minikube/kind):
+# 1) Build the PHP image: docker build -t appgini-educenter:latest .
+# 2) Load it into the cluster if needed (kind/minikube):
+#      kind load docker-image appgini-educenter:latest
+#      (or) minikube image load appgini-educenter:latest
+# 3) Apply the manifest:
+#      kubectl apply -f k8s/appgini-educenter.yaml
+# 4) Access the web UI via NodePort (default 30080):
+#      http://<node-ip>:30080
+
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: appgini
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: appgini-db-secret
+  namespace: appgini
+stringData:
+  # MySQL root password (not used directly by the app)
+  mysql-root-password: "rootpassword"
+  # MySQL user/password/database used by the PHP app
+  mysql-user: "appgini"
+  mysql-password: "appgini"
+  mysql-database: "appgini"
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mysql-data
+  namespace: appgini
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: microk8s-hostpath # Adjust if using a different cluster
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mysql
+  namespace: appgini
+spec:
+  selector:
+    matchLabels:
+      app: mysql
+  template:
+    metadata:
+      labels:
+        app: mysql
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:5.7
+          ports:
+            - containerPort: 3306
+              name: mysql
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: appgini-db-secret
+                  key: mysql-root-password
+            - name: MYSQL_DATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: appgini-db-secret
+                  key: mysql-database
+            - name: MYSQL_USER
+              valueFrom:
+                secretKeyRef:
+                  name: appgini-db-secret
+                  key: mysql-user
+            - name: MYSQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: appgini-db-secret
+                  key: mysql-password
+          volumeMounts:
+            - name: mysql-data
+              mountPath: /var/lib/mysql
+      volumes:
+        - name: mysql-data
+          persistentVolumeClaim:
+            claimName: mysql-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql
+  namespace: appgini
+spec:
+  selector:
+    app: mysql
+  ports:
+    - port: 3306
+      targetPort: 3306
+      protocol: TCP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: appgini
+  namespace: appgini
+spec:
+  selector:
+    matchLabels:
+      app: appgini
+  template:
+    metadata:
+      labels:
+        app: appgini
+    spec:
+      containers:
+        - name: appgini
+          image: appgini-educenter:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+              name: http
+          env:
+            - name: DB_SERVER
+              value: mysql
+            - name: DB_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: appgini-db-secret
+                  key: mysql-user
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: appgini-db-secret
+                  key: mysql-password
+            - name: DB_DATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: appgini-db-secret
+                  key: mysql-database
+            - name: ADMIN_USERNAME
+              value: "admin"
+            - name: ADMIN_PASSWORD
+              value: "admin"
+            - name: ADMIN_EMAIL
+              value: "admin@example.com"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: appgini
+  namespace: appgini
+spec:
+  type: NodePort
+  selector:
+    app: appgini
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 80
+      nodePort: 30080

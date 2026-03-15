@@ -1,0 +1,58 @@
+# OS-generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs and temporary files
+*.log
+tmp/
+cache/
+logs/
+
+# Environment and secrets
+.env
+.env.local
+.env.*.local
+
+# Docker-related (if you want to ignore build contexts or volumes)
+
+docker-compose.override.yml
+
+# PHP-specific
+vendor/
+composer.lock
+.phpunit.result.cache
+
+# AppGini-specific (if applicable, to avoid committing generated or sensitive data)
+# Uncomment if you have auto-generated files or configs
+# generated/
+# config.php (if it contains secrets)
+
+# Kubernetes manifests (optional, if you don't want to commit dev-specific ones)
+# k8s/*.yaml (uncomment if needed for dev-only files)
+
+# Node.js (if any frontend build tools are added later)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Build outputs
+dist/
+build/
+
+# Artifacts
+*.zip
+*.tar
+manifest.json
