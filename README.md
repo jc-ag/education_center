@@ -1,3 +1,39 @@
+# education_center — Local Docker deployment
+
+This workspace provides a Dockerized local deployment for the AppGini-based `education_center` app.
+
+Quick start
+
+1. Build and start the app and database:
+
+```bash
+docker compose up --build
+```
+
+2. The app will be available at: http://localhost:8080
+
+Notes
+
+- The Compose configuration uses `mysql:5.7` and a PHP `php:7.4-apache` image (as in the repository `Dockerfile`).
+- The `init-db` service waits for MySQL and runs `updateDB.php` to create the schema automatically.
+- Persistent data:
+  - MySQL data is stored in the `db_data` volume.
+  - Uploaded images are mounted from `./raw_app/education_center/images` (ensure this folder exists).
+
+Environment variables (in `docker-compose.yml`)
+- `MYSQL_ROOT_PASSWORD`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD` — DB service
+- `GENERATE_CONFIG`, `DB_SERVER`, `DB_USERNAME`, `DB_PASSWORD`, `DB_DATABASE`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_EMAIL` — app service
+
+Files changed / added
+- `docker-compose.yml` — Compose setup for `app`, `db`, and `init-db`.
+- `docker/php.ini` — small php config with sane defaults for uploads/memory.
+- `docker/init-db.sh` — helper script to wait for DB and run `updateDB.php`.
+- `docker-entrypoint.sh` — updated to ensure permissions for mounted volumes.
+
+Next steps (optional)
+- Provide a SQL dump instead of `updateDB.php` for faster, deterministic schema creation.
+- Configure SMTP settings in the app admin to enable emails.
+- Harden PHP settings and disable development features for production.
 # AppGini Education Center (OTCM) — Kubernetes Local Deployment
 
 This repository contains the **AppGini Online Training Center (OTCM)** PHP application and a Kubernetes manifest for running it locally (Minikube/Kind/etc).

@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  db:
+    image: mysql:5.7
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: education_db
+      MYSQL_USER: appuser
+      MYSQL_PASSWORD: apppass
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p$MYSQL_ROOT_PASSWORD"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    ports:
+      - "8080:80"
+    environment:
+      GENERATE_CONFIG: "1"
+      DB_SERVER: db
+      DB_USERNAME: appuser
+      DB_PASSWORD: apppass
+      DB_DATABASE: education_db
+      ADMIN_USERNAME: admin
+      ADMIN_PASSWORD: admin
+      ADMIN_EMAIL: admin@example.com
+    volumes:
+      - ./raw_app/education_center:/var/www/html:delegated
+      - ./raw_app/education_center/images:/var/www/html/images
+    depends_on:
+      - db
+    restart: unless-stopped
+
+  init-db:
+    build: .
+    environment:
+      DB_SERVER: db
+      DB_USERNAME: appuser
+      DB_PASSWORD: apppass
+      DB_DATABASE: education_db
+    command: ["/usr/local/bin/init-db.sh"]
+    volumes:
+      - ./raw_app/education_center:/var/www/html
+    depends_on:
+      - db
+    restart: "no"
+
+volumes:
+  db_data:
+  app_images:

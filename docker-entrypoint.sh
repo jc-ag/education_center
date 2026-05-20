@@ -61,6 +61,23 @@ EOF
 fi
 
 # Ensure webroot is owned by www-data (useful when mounting volumes)
-chown -R www-data:www-data /var/www/html
+# If user supplied numeric UID/GID for www-data, apply them (useful for mounted volumes)
+if [ -n "${WWW_UID:-}" ]; then
+	if [ -n "${WWW_GID:-}" ]; then
+		chown -R ${WWW_UID}:${WWW_GID} /var/www/html || true
+		chown -R ${WWW_UID}:${WWW_GID} /var/www/html/images || true
+	else
+		chown -R ${WWW_UID}:www-data /var/www/html || true
+		chown -R ${WWW_UID}:www-data /var/www/html/images || true
+	fi
+else
+	chown -R www-data:www-data /var/www/html
+fi
+
+# Ensure images dir exists and is writable
+mkdir -p /var/www/html/images
+if [ -f "$CONFIG_FILE" ]; then
+	chmod 640 "$CONFIG_FILE" || true
+fi
 
 exec "$@"
